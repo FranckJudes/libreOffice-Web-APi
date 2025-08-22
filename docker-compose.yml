@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  libreoffice-web:
+    build: .
+    ports:
+      - "5000:5000"
+      - "14500:14500"
+    volumes:
+      - ./documents:/tmp/documents
+    environment:
+      - DISPLAY=:100
+    privileged: true
+    stdin_open: true
+    tty: true

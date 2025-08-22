@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibreOffice Web Interface</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn-start {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-stop {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .status-running {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-stopped {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .iframe-container {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            flex-grow: 1;
+            position: relative;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .iframe-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background-color: transparent;
+            cursor: default;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LibreOffice Web Interface</h1>
+        
+        <div class="controls">
+            <button class="btn btn-start" id="btnStart">Démarrer LibreOffice</button>
+            <button class="btn btn-stop" id="btnStop" disabled>Arrêter LibreOffice</button>
+        </div>
+        
+        <div id="status" class="status status-stopped">Statut: Non démarré</div>
+        
+        <div class="iframe-container">
+            <div class="iframe-overlay" id="iframeOverlay"></div>
+            <iframe id="libreofficeFrame" src=""></iframe>
+        </div>
+    </div>
+    <script>
+        const statusDiv = document.getElementById('status');
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+        const libreofficeFrame = document.getElementById('libreofficeFrame');
+        
+        function updateStatus(running, message, port = null) {
+            statusDiv.textContent = `Statut: ${message}`;
+            
+            if (running) {
+                statusDiv.className = 'status status-running';
+                btnStart.disabled = true;
+                btnStop.disabled = false;
+                if (port) {
+                    libreofficeFrame.src = `http://${window.location.hostname}:${port}`;
+                }
+            } else {
+                statusDiv.className = 'status status-stopped';
+                btnStart.disabled = false;
+                btnStop.disabled = true;
+                libreofficeFrame.src = '';
+            }
+        }
+        
+        async function apiCall(endpoint, method = 'POST') {
+            try {
+                const response = await fetch(endpoint, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                return { success: false, message: 'Erreur de connexion' };
+            }
+        }
+        
+        async function startLibreOffice() {
+            const result = await apiCall('/api/start');
+            updateStatus(result.success, result.message, result.port);
+        }
+        
+        async function stopLibreOffice() {
+            const result = await apiCall('/api/stop');
+            updateStatus(false, result.message);
+        }
+        
+        async function checkStatus() {
+            const result = await apiCall('/api/status', 'GET');
+            updateStatus(result.running, result.message, result.port);
+        }
+        
+        btnStart.addEventListener('click', startLibreOffice);
+        btnStop.addEventListener('click', stopLibreOffice);
+        
+        document.addEventListener('DOMContentLoaded', checkStatus);
+    </script>
+</body>
+</html>
